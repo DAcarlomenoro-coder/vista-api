@@ -1,0 +1,12 @@
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic-settings>=2.5.0
+python-multipart>=0.0.9
+httpx>=0.27.0  # required by fastapi.testclient.TestClient (tests/)
+
+# Everything the VISTA Desktop domain packages need at runtime once later
+# packages start importing beyond the dependency-free metadata module this
+# scaffold touches (pandas, duckdb, openpyxl, pyarrow, customtkinter).
+# Referenced, not copied, so the two projects' dependency lists never drift
+# apart or duplicate each other.
+-r ../enterprise-sales-intelligence-platform-esip-you/requirements.txt
