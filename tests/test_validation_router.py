@@ -83,7 +83,10 @@ def test_clean_dataset_validation_succeeds_and_returns_full_outcome() -> None:
     assert "score" in body["quality_score"]
     assert body["approval_decision"]["status"] in ("Approved", "Approved with warnings")
     assert body["etl_ready"] is True
-    assert body["pipeline_summary"]["pipeline_state"] in ("Completed with warnings",)
+    # _CLEAN_CSV has no duplicates/missing values/type mismatches against
+    # CleanRunProfile, so warning_count is genuinely zero and pipeline_state
+    # must say plain "Completed", not "Completed with warnings".
+    assert body["pipeline_summary"]["pipeline_state"] == "Completed"
 
     # current now reflects the stored outcome
     current = client.get("/validation/current", headers=_headers(session_id))

@@ -5,7 +5,7 @@ from enum import StrEnum
 from uuid import uuid4
 from models.processing_job import ProcessingJob
 from models.session_state import SessionState
-class PipelineStatus(StrEnum): NOT_STARTED="Not started"; BLOCKED="Blocked"; RUNNING="Running"; COMPLETED_WITH_WARNINGS="Completed with warnings"; FAILED="Failed"
+class PipelineStatus(StrEnum): NOT_STARTED="Not started"; BLOCKED="Blocked"; RUNNING="Running"; COMPLETED="Completed"; COMPLETED_WITH_WARNINGS="Completed with warnings"; FAILED="Failed"
 class StageStatus(StrEnum): COMPLETED="Completed"; BLOCKED="Blocked"; SKIPPED="Skipped"; FAILED="Failed"
 @dataclass(frozen=True,slots=True)
 class PipelineReadiness: ready:bool; blocking_reasons:tuple[str,...]; warning_reasons:tuple[str,...]; job_id:str|None; validation_reference:str|None; effective_decision:str|None; evaluated_at:datetime

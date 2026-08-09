@@ -221,15 +221,17 @@ class ProcessingService:
             stage_id="governance", stage_name="Governance", status=StageStatus.COMPLETED,
             message="Governance evaluation completed.", started_at=governance_started_at, completed_at=governance_completed_at,
         )
+        pipeline_status = PipelineStatus.COMPLETED_WITH_WARNINGS if has_warnings else PipelineStatus.COMPLETED
         pipeline_run = PipelineRun(
-            run_id=run_id, job_id=job.job_id, status=PipelineStatus.COMPLETED_WITH_WARNINGS,
+            run_id=run_id, job_id=job.job_id, status=pipeline_status,
             started_at=pipeline_started_at, completed_at=governance_completed_at,
             stages=(stage_result, governance_stage),
             warning_count=validation_run.warning_count, error_count=validation_run.error_count,
         )
         self._pipeline_repository.save_run(pipeline_run)
         self._publish(PipelineEventType.STAGE_COMPLETED, "Governance stage completed.", run_id, job.job_id, stage_id="governance")
-        self._publish(PipelineEventType.PIPELINE_COMPLETED_WITH_WARNINGS, "Validation pipeline completed.", run_id, job.job_id)
+        pipeline_event = PipelineEventType.PIPELINE_COMPLETED_WITH_WARNINGS if has_warnings else PipelineEventType.PIPELINE_COMPLETED
+        self._publish(pipeline_event, "Validation pipeline completed.", run_id, job.job_id)
         return ValidationProcessingResult(validation_run, quality_score, approval_decision)
 
     def _publish(
