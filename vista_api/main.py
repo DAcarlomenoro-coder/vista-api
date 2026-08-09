@@ -44,7 +44,18 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="VISTA Web API", version="0.1.0", lifespan=_lifespan)
+    # DEPLOY-001: interactive API docs (Swagger/ReDoc) and the raw OpenAPI
+    # schema are dev-only conveniences, not an intentionally-approved public
+    # surface -- disabled whenever ENVIRONMENT=production.
+    is_production = settings.environment == "production"
+    app = FastAPI(
+        title="VISTA Web API",
+        version="0.1.0",
+        lifespan=_lifespan,
+        docs_url=None if is_production else "/docs",
+        redoc_url=None if is_production else "/redoc",
+        openapi_url=None if is_production else "/openapi.json",
+    )
 
     app.add_middleware(
         CORSMiddleware,
