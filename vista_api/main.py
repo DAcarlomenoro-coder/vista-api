@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from vista_api.config import get_settings
-from vista_api.desktop_bootstrap import ensure_desktop_domain_importable
+from vista_api.desktop_bootstrap import desktop_domain_is_importable
 from vista_api.dto.common import ErrorResponse
 from vista_api.routers import dashboard, datasets, health, jobs, metadata, profiles, reports, validation
 
@@ -29,14 +29,13 @@ _ERROR_SLUGS = {400: "bad_request", 404: "not_found", 409: "conflict", 413: "pay
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Startup-only check, migrated from the deprecated @app.on_event API --
-    same behavior (warn if the configured Desktop path is missing), no
+    same behavior (warn if the Desktop domain layer isn't usable), no
     shutdown logic needed."""
     settings = get_settings()
-    desktop_path_exists = ensure_desktop_domain_importable()
-    if not desktop_path_exists:
+    if not desktop_domain_is_importable():
         logger.warning(
-            "Configured vista_desktop_path (%s) does not exist -- the Desktop domain "
-            "packages will not be importable until VISTA_DESKTOP_PATH is corrected.",
+            "The VISTA Desktop domain packages are not usable in this environment "
+            "(vista_desktop_path=%s) -- check VISTA_DESKTOP_PATH/PYTHONPATH.",
             settings.vista_desktop_path,
         )
     yield
