@@ -8,7 +8,8 @@
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    VISTA_DESKTOP_PATH=/app/vendor/vista_domain
+    VISTA_DESKTOP_PATH=/app/vendor/vista_domain \
+    PYTHONPATH=/app/vendor/vista_domain
 
 WORKDIR /app
 
