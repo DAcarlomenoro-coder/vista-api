@@ -8,11 +8,16 @@ from models.validation_result import ValidationResult, ValidationSeverity
 
 
 class ReferentialIntegrityConfigurationError(ValueError):
-    """A configured rule cannot be evaluated: a named column does not exist.
+    """A configured rule's reference_column does not exist in the resolved
+    reference dataset.
 
-    This is a profile/schema (source_column) or repository/reference
-    (reference_column) configuration error, never a data-quality finding --
-    it is raised clearly rather than silently skipped.
+    This is a repository/reference configuration error: the same profile and
+    the same reference data produce this on every call regardless of what
+    dataset is being validated, so it is a technical fault, never a
+    data-quality finding -- it is raised clearly rather than silently
+    skipped. (A missing *source_column* is different: it varies with
+    whatever dataset the caller uploads, so it is reported as an ordinary
+    ERROR finding instead -- see validate() below.)
     """
 
 
@@ -46,10 +51,24 @@ class ReferentialIntegrityValidator:
             reference_dataset_name, reference_column = rule["reference_dataset"], rule["reference_column"]
 
             if source_column not in job.dataset.columns:
-                raise ReferentialIntegrityConfigurationError(
-                    f"Referential integrity rule '{rule_id}' references source_column "
-                    f"'{source_column}', which is not present in the dataset being validated."
+                # A schema/profile mismatch (e.g. the wrong dataset uploaded
+                # against this profile) -- the same condition
+                # RequiredColumnValidator already reports as a finding for
+                # any of its own required_columns, not a configuration
+                # fault. Reporting it here the same way lets the rest of the
+                # validator suite and governance still run to completion,
+                # instead of aborting the whole validation pipeline.
+                findings.append(
+                    ValidationResult(
+                        self.name,
+                        str(rule_id),
+                        ValidationSeverity.ERROR,
+                        f"Referential integrity rule '{rule_id}' could not be evaluated: source column "
+                        f"'{source_column}' is not present in the dataset being validated.",
+                        column=source_column,
+                    )
                 )
+                continue
 
             reference_frame = self._reference_data.get(reference_dataset_name)
 

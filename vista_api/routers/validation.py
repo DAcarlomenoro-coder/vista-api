@@ -7,6 +7,8 @@ or pipeline rule is reimplemented here; see vista_api/adapters/validation.py.
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from vista_api.adapters import jobs as jobs_domain
@@ -15,6 +17,8 @@ from vista_api.deps import get_current_session
 from vista_api.dto.jobs import ActiveJobResponse
 from vista_api.dto.validation import ValidationOutcomeDTO
 from vista_api.session_manager import SessionRecord
+
+logger = logging.getLogger("vista_api")
 
 router = APIRouter(prefix="/validation", tags=["validation"])
 
@@ -28,7 +32,10 @@ def run_validation(session: SessionRecord = Depends(get_current_session)) -> Val
         raise HTTPException(status_code=404, detail=str(error)) from error
     except Exception as error:  # noqa: BLE001 -- Architectural Invariant 007: a business rejection is
         # never an exception; only a real execution fault reaches here, and it must never leak its
-        # raw text/stack trace to the client.
+        # raw text/stack trace to the client. Logged server-side (never in the response) so a real
+        # infrastructure fault is diagnosable instead of surfacing only as an unattributed 500 in
+        # the access log.
+        logger.exception("Validation run failed with an unhandled exception.")
         raise HTTPException(status_code=500, detail="Validation could not be completed.") from error
 
 

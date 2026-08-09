@@ -109,6 +109,54 @@ def test_bad_dataset_produces_findings_and_rejection_but_http_succeeds() -> None
     assert body["pipeline_summary"]["pipeline_state"] != "Failed"  # Invariant 007: rejection != pipeline failure
 
 
+# -- DEPLOY-002: schema/profile mismatch against a real built-in profile ----
+# is an ordinary governance outcome, never an infrastructure 500 -----------
+
+_MISMATCHED_ESIP_SALES_CSV = b"Product,Category,UnitPrice,UnitCost\nWidget,Hardware,10.5,4.25\nGadget,Hardware,20.0,9.0\n"
+
+
+def test_dataset_with_columns_that_do_not_match_esip_sales_returns_200_not_500() -> None:
+    """Reproduces the production incident: uploading a dataset whose columns
+    share nothing with ESIP Sales's schema (e.g. a dimension export like
+    DimProduct.csv, with none of FactSales's columns present) used to crash
+    ReferentialIntegrityValidator with an unhandled
+    ReferentialIntegrityConfigurationError the moment it reached the first
+    referential-integrity rule (source_column 'DateKey' missing), which the
+    router could only surface as a bare, unattributed 500. A schema/profile
+    mismatch must produce an ordinary validation/governance outcome instead.
+    """
+    session_id = _new_session_id()
+    dataset_id = client.post(
+        "/datasets/upload",
+        headers=_headers(session_id),
+        files={"file": ("DimProduct.csv", _MISMATCHED_ESIP_SALES_CSV, "text/csv")},
+    ).json()["metadata"]["dataset_id"]
+    job_response = client.post(
+        "/jobs", headers=_headers(session_id), json={"dataset_id": dataset_id, "profile_name": "ESIP Sales"}
+    )
+    assert job_response.status_code == 200  # matches the reported incident: job creation succeeds
+
+    response = client.post("/validation/run", headers=_headers(session_id))
+
+    assert response.status_code == 200  # was a bare 500 before the fix
+    body = response.json()
+
+    # Governance reflects the real mismatch: rejected, not ETL-ready.
+    assert body["approval_decision"]["status"] not in ("Approved", "Approved with warnings")
+    assert body["etl_ready"] is False
+    # Invariant 007: a business rejection is never a pipeline failure.
+    assert body["pipeline_summary"]["pipeline_state"] != "Failed"
+
+    results = body["validation_run"]["results"]
+    # required_column_validator already reports every missing FactSales column.
+    assert any(r["validator"] == "required_column" and "DateKey" in r["message"] for r in results)
+    # referential_integrity_validator now reports a finding per rule instead
+    # of raising -- the exact fix for this incident.
+    referential_findings = [r for r in results if r["validator"] == "referential_integrity"]
+    assert len(referential_findings) == 9  # one per ESIP Sales referential_integrity_rule
+    assert all("source column" in r["message"] and "not present in the dataset" in r["message"] for r in referential_findings)
+
+
 # -- 11/12. reset clears state, re-run works ---------------------------------
 
 def test_reset_clears_state_and_rerun_works() -> None:
