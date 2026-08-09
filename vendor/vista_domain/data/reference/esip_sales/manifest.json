@@ -1,0 +1,83 @@
+{
+  "pack_name": "esip_sales",
+  "version": "1.0.0",
+  "source_dataset": "Enterprise Sales & Operations Analytics (synthetic, external dataset)",
+  "source_type": "synthetic",
+  "generator_seed": 42,
+  "generated_at": "2026-08-06T12:28:24.916250+00:00",
+  "distribution_status": "Local development and private demonstration only; public redistribution pending provenance or ownership confirmation.",
+  "datasets": [
+    {
+      "name": "DimDate",
+      "key_column": "DateKey",
+      "row_count": 1096,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "d7e466ddc82eddcd3b83b04d8d6abd50657964ca06fe612572deaaa8cd5deb4c"
+    },
+    {
+      "name": "DimCustomer",
+      "key_column": "CustomerID",
+      "row_count": 3000,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "e16bc8db1c3bd348dcbcbd797959a2301cdf6d6fa53fefc47946c7545cc724b1"
+    },
+    {
+      "name": "DimProduct",
+      "key_column": "ProductID",
+      "row_count": 203,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "a90d4fe9a7c5bc0c49d1575634b4dd7e88f2979d5b1c4986aeb3e1525700175b"
+    },
+    {
+      "name": "DimSalesperson",
+      "key_column": "SalespersonID",
+      "row_count": 150,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "f4635507af111a39a9ae930c5428ef039b9a2522a71983ce8d9e84c9ca675a90"
+    },
+    {
+      "name": "DimRegion",
+      "key_column": "RegionID",
+      "row_count": 5,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "dd04b53d03f1f7400dbee75e1c02561141d979e73d8e1987bb9dee314e925bcc"
+    },
+    {
+      "name": "DimCountry",
+      "key_column": "CountryID",
+      "row_count": 27,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "97ae8fd0db40c8548b68dfc306693533de16043452cb51d12aa56ea88a605df0"
+    },
+    {
+      "name": "DimDistributor",
+      "key_column": "DistributorID",
+      "row_count": 50,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "808029b1de73332d6d27cd6fd7ee517ac279dc9b0d249a517daae907c77c889c"
+    },
+    {
+      "name": "DimBusinessUnit",
+      "key_column": "BusinessUnitID",
+      "row_count": 5,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "cb2ce54edd856693708cd339243b3b3fd0c8e1994a25fb972ff84a022b8bffa9"
+    },
+    {
+      "name": "DimChannel",
+      "key_column": "ChannelID",
+      "row_count": 4,
+      "duplicate_keys_found": false,
+      "null_keys_found": false,
+      "sha256": "4f36d4defeafe17b27db63055110262c4b2a675fed7789d95db5da6268d6cfd4"
+    }
+  ]
+}

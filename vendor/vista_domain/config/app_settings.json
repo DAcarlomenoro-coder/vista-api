@@ -1,0 +1,22 @@
+{
+  "project_folder": ".",
+  "warehouse_folder": "warehouse",
+  "output_folder": "reports/output",
+  "log_folder": "logs",
+  "powerbi_folder": "powerbi",
+  "business_profile_folder": "profiles",
+  "metadata_folder": "metadata",
+  "preview_row_limit": 10,
+  "maximum_upload_size_mb": 100,
+  "allowed_file_extensions": [".csv", ".xlsx", ".xlsm"],
+  "csv_encoding_fallbacks": ["utf-8-sig", "cp1252"],
+  "default_business_profile": "ESIP Sales",
+  "activity_log_visible_limit": 100,
+  "workflow_stages": ["Upload", "Validate", "ETL", "Warehouse", "Power BI", "Publish"],
+  "powerbi_pbix_path": "",
+  "powerbi_shared_output_path": "",
+  "parallels_shared_folder_path": "",
+  "powerbi_launch_enabled": false,
+  "governance": {"excellent_score_threshold":95,"good_score_threshold":85,"review_score_threshold":70,"poor_score_threshold":50,"warning_base_penalty":2,"error_base_penalty":12,"critical_error_penalty":45,"affected_row_weight":1,"minimum_score_after_critical_error":49,"score_version":"1.0","minimum_approval_score":85,"allow_approval_with_warnings":true,"maximum_warning_count":10,"manual_review_minimum_score":70,"session_history_limit":50},
+  "reference_data_folder": "data/reference/esip_sales"
+}

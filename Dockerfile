@@ -1,31 +1,21 @@
-# Build context MUST be the parent directory that contains BOTH this
-# project (vista-api/) and the sibling VISTA Desktop checkout
-# (enterprise-sales-intelligence-platform-esip-you/) -- e.g. run from that
-# parent directory:
+# Self-contained build: this repo now vendors the frozen VISTA domain
+# packages it needs at runtime under vendor/vista_domain/ (see
+# DEPLOYMENT.md), so the build context is just this repo -- no sibling
+# checkout required. Works unmodified on Render/Railway/Fly.io/any
+# Docker-runtime host pointed at this repo's root.
 #
-#   docker build -f vista-api/Dockerfile -t vista-api .
-#
-# This API imports the Desktop domain packages directly at runtime (see
-# vista_api/desktop_bootstrap.py) -- it never vendors or copies them into
-# this repo, so the image has to assemble both trees itself. See
-# DEPLOYMENT.md for the full explanation and PaaS-specific notes.
+#   docker build -t vista-api .
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    VISTA_DESKTOP_PATH=/app/enterprise-sales-intelligence-platform-esip-you
+    VISTA_DESKTOP_PATH=/app/vendor/vista_domain
 
 WORKDIR /app
 
-COPY vista-api/ /app/vista-api/
-COPY enterprise-sales-intelligence-platform-esip-you/ /app/enterprise-sales-intelligence-platform-esip-you/
+COPY . /app/
 
-# Drop dev-only cruft that may have been copied in (caches, VCS metadata)
-# before installing -- keeps the image lean without needing a
-# .dockerignore at the (shared, multi-project) build context root.
 RUN find /app -type d \( -name "__pycache__" -o -name ".pytest_cache" -o -name ".ruff_cache" -o -name ".git" \) -prune -exec rm -rf {} + \
-    && pip install --no-cache-dir -r /app/vista-api/requirements.txt
-
-WORKDIR /app/vista-api
+    && pip install --no-cache-dir -r requirements.txt
 
 EXPOSE 8000
 
