@@ -8,6 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from governance.engine import GovernanceEngine
+from governance.readiness import is_etl_ready
 from governance.scoring import calculate_score
 from ingestion.file_loader import DatasetLoadResult
 from ingestion.reference_data_repository import ReferenceDataRepository
@@ -29,6 +30,7 @@ from profiles.profile_loader import ProfileError, ProfileLoader
 from profiles.profile_model import BusinessProfile
 from profiles.profile_registry import ProfileRegistry
 from reporting.csv_exporter import to_csv
+from reporting.etl_workbook_exporter import ETLReadyExportNotAllowedError, build_etl_ready_workbook
 from reporting.json_exporter import to_json
 from reporting.report_builder import NoValidationOutcomeToExportError, build_validation_report
 from validation.engine import ValidationEngine
@@ -508,4 +510,48 @@ class ProcessingService:
             path.write_text(content, encoding="utf-8")
         except OSError as error:
             raise ReportExportError(f"Unable to write validation report to '{path}'.") from error
+        return path
+
+    def export_etl_ready_dataset(self, output_directory: Path) -> Path:
+        """Export the active job's exact validated dataset, packaged with its
+        governance/validation summary and (where available) metadata
+        context, as an XLSX workbook for downstream ETL handoff.
+
+        Raises NoValidationOutcomeToExportError if the active job has not
+        yet been validated (same condition export_validation_report checks).
+        Raises ETLReadyExportNotAllowedError if the current outcome is not
+        ETL Ready per governance.readiness.is_etl_ready -- a rejected,
+        review-required, or stale outcome must never produce this export.
+        Only the active job's own dataset is used; it is read, never
+        mutated (see build_etl_ready_workbook).
+        """
+        job = self._session.active_job
+        if job is None or self._session.validation_run is None or self._session.quality_score is None or self._session.approval_decision is None:
+            raise NoValidationOutcomeToExportError("No completed validation outcome is available to export.")
+
+        if not is_etl_ready(self._session.approval_decision, self._session.validation_stale):
+            raise ETLReadyExportNotAllowedError("This dataset is not currently approved for ETL handoff.")
+
+        pipeline_summary = self.get_latest_pipeline_summary(job.job_id)
+        report = build_validation_report(
+            job_id=job.job_id, metadata=job.metadata, profile_name=job.profile.name, created_at=job.created_at,
+            validation_run=self._session.validation_run, quality_score=self._session.quality_score,
+            approval_decision=self._session.approval_decision, pipeline_summary=pipeline_summary,
+        )
+
+        metadata_schema: MetadataSchema | None = None
+        if job.profile.metadata_schema_name:
+            try:
+                metadata_schema = self.get_metadata_schema(job.profile.metadata_schema_name)
+            except MetadataError:
+                metadata_schema = None
+
+        workbook = build_etl_ready_workbook(report, job.dataset, metadata_schema, job.profile.metadata_schema_name)
+
+        path = output_directory / f"etl_ready_{job.job_id}_{report.generated_at:%Y%m%dT%H%M%SZ}.xlsx"
+        try:
+            output_directory.mkdir(parents=True, exist_ok=True)
+            workbook.save(path)
+        except OSError as error:
+            raise ReportExportError(f"Unable to write ETL-ready workbook to '{path}'.") from error
         return path

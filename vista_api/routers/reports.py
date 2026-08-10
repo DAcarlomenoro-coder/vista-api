@@ -54,3 +54,24 @@ def export_report_json(response: Response, session: SessionRecord = Depends(get_
 @router.post("/export/csv")
 def export_report_csv(response: Response, session: SessionRecord = Depends(get_current_session)) -> Response:
     return _export(response, session, "csv")
+
+
+@router.post("/export/xlsx")
+def export_etl_ready_workbook(response: Response, session: SessionRecord = Depends(get_current_session)) -> Response:
+    """The ETL-ready handoff workbook: the exact validated dataset plus its
+    governance/validation summary and metadata context. Only available when
+    the current outcome is ETL Ready -- see domain.export_etl_workbook /
+    ProcessingService.export_etl_ready_dataset."""
+    service = jobs_domain.get_processing_service(session)
+    try:
+        content, filename, media_type = domain.export_etl_workbook(service)
+    except domain.NoValidationOutcomeToExportError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except domain.ETLReadyExportNotAllowedError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except domain.ReportExportError as error:
+        raise HTTPException(status_code=500, detail="The ETL-ready workbook could not be exported.") from error
+    result = Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+    header_name = get_settings().session_header_name
+    result.headers[header_name] = response.headers[header_name]
+    return result
